@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portrait Live2D + WebGL 2D Relighting Studio</title>
+  <style>
+    :root {
+      --bg: #0f131b;
+      --card: #171d29;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #eef1f7;
+      --muted: #9aa4b8;
+      --accent: #f3c87a;
+      --accent2: #7ad7b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: radial-gradient(circle at 20% 0%, #1c2436 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 40px 24px 64px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 42px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(243, 200, 122, 0.12);
+      border: 1px solid rgba(243, 200, 122, 0.28);
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(26px, 4vw, 38px); font-weight: 700; }
+    header p { margin: 0 auto; max-width: 720px; color: var(--muted); line-height: 1.7; font-size: 15px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 24px;
+      margin-bottom: 36px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover { transform: translateY(-4px); border-color: rgba(243, 200, 122, 0.38); }
+    .thumb {
+      width: 100%;
+      aspect-ratio: 2 / 1;
+      object-fit: cover;
+      background: #121620;
+      border-bottom: 1px solid var(--border);
+    }
+    .body { padding: 20px 22px 24px; display: flex; flex-direction: column; flex: 1; }
+    .body h2 { margin: 0 0 8px; font-size: 20px; display: flex; align-items: center; justify-content: space-between; }
+    .pill { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: rgba(122, 215, 184, 0.14); color: var(--accent2); }
+    .body p { margin: 0 0 18px; color: var(--muted); font-size: 14px; line-height: 1.65; flex: 1; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      background: linear-gradient(135deg, #f3c87a, #e2a452);
+      color: #161922;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .footer-card {
+      background: rgba(23, 29, 41, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .footer-card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge">Live2D Layering · Nano Banana 3 · WebGL 2D Relighting</div>
+      <h1>2D 立绘 Live2D 拆层与实时动态打光实验室</h1>
+      <p>单张 2D 立绘 → 语义拆层 + 原图无损像素锚定 + 混合 3D 雕刻法线/深度融合 + WebGL 实时 Contact AO / 16 步深度投影 / 皮肤 SSS 暖阴影保护。</p>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <img class="thumb" src="./examples/stella/nb3_relight_check.png" alt="Stella NB3 Normal & Clay" />
+        <div class="body">
+          <h2>Stella Studio <span class="pill">Mean Diff 1.49</span></h2>
+          <p>12 语义层拆解（含双层兜帽、前/后发、前/后裙、法杖、完整虹膜追踪），配备 2D 打光一键开关、并排原图参考、皮肤 SSS 暖阴影与白模/法线/深度四视图。</p>
+          <div class="actions">
+            <a class="btn" href="./examples/stella/">打开 Stella 交互页 →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <img class="thumb" src="./examples/kasumi/nb3_relight_check.png" alt="Kasumi NB3 Normal & Clay" />
+        <div class="body">
+          <h2>Kasumi Studio <span class="pill">11 语义层</span></h2>
+          <p>11 语义层拆解（含薙刀金属高光、腰带金饰、流苏物理摇摆、待机/戒备/攻击姿态），融合 Nano Banana 3 雕刻级法线与 16 步 3D 深度光线步进投影。</p>
+          <div class="actions">
+            <a class="btn" href="./examples/kasumi/">打开 Kasumi 交互页 →</a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="footer-card">
+      <div>
+        <h3>沉淀为可复用 Agent Skill</h3>
+        <p>包含完整 6 阶段流程、12 个实战踩坑与修复实录、Nano Banana 3 提示词模板与 Python/WebGL 核心代码配方。</p>
+      </div>
+      <div class="actions">
+        <a class="btn secondary" href="https://github.com/Mmear/portrait-live2d-relight-skill/blob/main/skills/portrait-live2d-relight/SKILL.md" target="_blank" rel="noopener">查看 SKILL.md</a>
+        <a class="btn secondary" href="https://github.com/Mmear/portrait-live2d-relight-skill/blob/main/skills/portrait-live2d-relight/references/pitfalls_and_fixes.md" target="_blank" rel="noopener">查看 12 项避坑实录</a>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

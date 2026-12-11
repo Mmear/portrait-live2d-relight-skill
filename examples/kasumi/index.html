@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasumi (霞) — Interactive Live2D Studio</title>
+  <style>
+    :root {
+      --bg-deep: #131822;
+      --bg-panel: #19202d;
+      --bg-card: #202938;
+      --bg-card-hover: #273245;
+      --border: rgba(234, 223, 198, 0.12);
+      --border-strong: rgba(234, 223, 198, 0.26);
+      --text-main: #eee8da;
+      --text-muted: #9aa7b8;
+      --accent-sage: #8fb8a8;
+      --accent-gold: #d8bc82;
+      --accent-blue: #6e8fd4;
+      --danger: #d47b7b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      user-select: none;
+    }
+
+    /* Stage */
+    .stage-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #242d3f 0%, #141923 72%);
+      transition: background 0.3s ease;
+    }
+    .stage-wrap.bg-paper {
+      background: radial-gradient(circle at 50% 42%, #f4efe3 0%, #e4dcc8 80%);
+    }
+    .stage-wrap.bg-checker {
+      background-color: #20242c;
+      background-image:
+        linear-gradient(45deg, #2b313d 25%, transparent 25%),
+        linear-gradient(-45deg, #2b313d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2b313d 75%),
+        linear-gradient(-45deg, transparent 75%, #2b313d 75%);
+      background-size: 28px 28px;
+      background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    }
+
+    .stage-header {
+      position: absolute;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .brand-badge {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(19, 24, 34, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-sage);
+      box-shadow: 0 0 10px var(--accent-sage);
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--accent-gold);
+      opacity: 0.9;
+    }
+
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(19, 24, 34, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .tool-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .tool-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .tool-btn.active {
+      color: #121720;
+      background: var(--accent-gold);
+      font-weight: 600;
+    }
+    .tool-btn.active-sage {
+      color: #121720;
+      background: var(--accent-sage);
+      font-weight: 600;
+    }
+
+    canvas#live2dCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    canvas#live2dCanvas:active {
+      cursor: grabbing;
+    }
+
+    .stage-footer {
+      position: absolute;
+      bottom: 14px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .hint-pill {
+      pointer-events: auto;
+      background: rgba(19, 24, 34, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Right Studio Panel */
+    .panel {
+      height: 100vh;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      padding: 12px 14px 10px;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .tab-btn:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .tab-btn.active {
+      background: rgba(143, 184, 168, 0.18);
+      border-color: var(--accent-sage);
+      color: var(--accent-sage);
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-body::-webkit-scrollbar { width: 6px; }
+    .panel-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 3px; }
+
+    .section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    .preset-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-main);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+    .preset-btn:hover {
+      background: rgba(216, 188, 130, 0.14);
+      border-color: var(--accent-gold);
+    }
+    .preset-btn.active {
+      background: rgba(143, 184, 168, 0.22);
+      border-color: var(--accent-sage);
+      color: #fff;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .slider-label { color: var(--text-main); }
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--accent-sage);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      border: 2px solid #161c26;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    /* Layer List */
+    .layer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .layer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .layer-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .layer-item.selected {
+      background: rgba(110, 143, 212, 0.18);
+      border-color: var(--accent-blue);
+    }
+    .layer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .layer-vis {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--accent-sage);
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .layer-vis.off {
+      color: var(--text-muted);
+      opacity: 0.45;
+    }
+    .layer-name { font-size: 12.5px; font-weight: 500; }
+    .layer-tag {
+      font-size: 10px;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.06);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .mini-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
+
+    .hidden { display: none !important; }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(19, 24, 34, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 50;
+      font-size: 14px;
+      color: var(--accent-gold);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap" id="stageWrap">
+    <div class="stage-header">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">霞 · Kasumi Live2D Studio</div>
+          <div class="brand-sub">Nano Banana 3 分层拆解 · 10 部件骨骼与物理驱动</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="tool-btn active-sage" id="btnMouseTrack" title="头部与眼神跟随鼠标">鼠标追踪</button>
+        <button class="tool-btn active-sage" id="btnAutoIdle" title="自动呼吸与自然眨眼">自动待机</button>
+        <button class="tool-btn active" id="btnRelight" title="开关 2D 实时法线打光">2D 打光: 开</button>
+        <button class="tool-btn" id="btnExplode" title="展开所有拆分部件">爆炸拆解</button>
+        <button class="tool-btn" id="btnShowPivots" title="显示骨骼锚点">骨骼锚点</button>
+        <button class="tool-btn" id="btnBgCycle" title="切换画布背景">背景: 夜色</button>
+        <button class="tool-btn" id="btnRefOverlay" title="叠底对比原图">原图对照</button>
+        <button class="tool-btn" id="btnResetAll" title="重置所有参数与视角">重置</button>
+      </div>
+    </div>
+
+    <canvas id="live2dCanvas"></canvas>
+
+    <div class="stage-footer">
+      <div class="hint-pill">
+        <span>拖动发光球：移动 3D 光源</span>
+        <span>移动鼠标：转头 + 眼神</span>
+        <span>拖拽空白：平移</span>
+        <span>滚轮：缩放</span>
+      </div>
+      <div class="hint-pill" id="fpsReadout">60 FPS · 100%</div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+      <div>正在加载 Kasumi 分层素材…</div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="panel-tabs">
+      <button class="tab-btn active" id="tabParams">Live2D 参数</button>
+      <button class="tab-btn" id="tabLighting">2D 打光</button>
+      <button class="tab-btn" id="tabLayers">图层 (11)</button>
+    </div>
+
+    <!-- Tab 1: Parameters -->
+    <div class="panel-body" id="viewParams">
+      <div class="section">
+        <div class="section-title">
+          <span>神态与动作预设</span>
+        </div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-preset="idle">待机呼吸 Idle</button>
+          <button class="preset-btn" data-preset="breeze">微风拂袖 Breeze</button>
+          <button class="preset-btn" data-preset="combat">持刀戒备 Combat</button>
+          <button class="preset-btn" data-preset="serene">闭目养神 Serene</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>头部与 2.5D 视差</span></div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Head Angle X (左右转头)</span><span class="slider-val" id="valAngleX">0.0</span></div>
+          <input type="range" id="paramAngleX" min="-18" max="18" step="0.5" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Head Angle Y (上下抬头)</span><span class="slider-val" id="valAngleY">0.0</span></div>
+          <input type="range" id="paramAngleY" min="-25" max="25" step="0.5" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Head Angle Z (歪头)</span><span class="slider-val" id="valAngleZ">0.0°</span></div>
+          <input type="range" id="paramAngleZ" min="-20" max="20" step="0.5" value="0" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>眼部与眼神</span><button class="mini-btn" id="btnBlinkNow">眨眼一下</button></div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Eye Open (睁眼度)</span><span class="slider-val" id="valEyeOpen">1.00</span></div>
+          <input type="range" id="paramEyeOpen" min="0" max="1" step="0.01" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Eye Gaze X (视线左右)</span><span class="slider-val" id="valEyeX">0.00</span></div>
+          <input type="range" id="paramEyeX" min="-1" max="1" step="0.02" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Eye Gaze Y (视线上下)</span><span class="slider-val" id="valEyeY">0.00</span></div>
+          <input type="range" id="paramEyeY" min="-1" max="1" step="0.02" value="0" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>身体、武器与物理</span></div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Body Angle Z (身姿倾斜)</span><span class="slider-val" id="valBodyZ">0.0°</span></div>
+          <input type="range" id="paramBodyZ" min="-14" max="14" step="0.5" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Breath (呼吸起伏)</span><span class="slider-val" id="valBreath">0.50</span></div>
+          <input type="range" id="paramBreath" min="0" max="1" step="0.01" value="0.5" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Weapon Swing (薙刀挥动)</span><span class="slider-val" id="valWeapon">0.0°</span></div>
+          <input type="range" id="paramWeapon" min="-18" max="18" step="0.5" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Wind Strength (微风吹拂)</span><span class="slider-val" id="valWind">0.35</span></div>
+          <input type="range" id="paramWind" min="0" max="1.6" step="0.05" value="0.35" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Physics Spring (物理惯性)</span><span class="slider-val" id="valPhysics">1.00</span></div>
+          <input type="range" id="paramPhysics" min="0" max="1.8" step="0.05" value="1.0" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 2D Relighting -->
+    <div class="panel-body hidden" id="viewLighting">
+      <div class="section">
+        <div class="section-title">
+          <span>打光总开关与预设</span>
+          <div style="display:flex; gap:6px;">
+            <button class="mini-btn" id="btnLightTogglePanel" style="border-color:var(--accent-gold); color:var(--accent-gold);">灯光: 开</button>
+            <button class="mini-btn" id="btnOrbitLight">绕行: 关</button>
+          </div>
+        </div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-light="moonlit">月夜冷光 Moonlit</button>
+          <button class="preset-btn" data-light="campfire">篝火暖光 Campfire</button>
+          <button class="preset-btn" data-light="sunrise">晨曦逆光 Sunrise</button>
+          <button class="preset-btn" data-light="dual">冷暖双色 Dual</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>通道视图（对比浮雕）</span></div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-view="lit">水粉打光 Lit</button>
+          <button class="preset-btn" data-view="clay">光滑白模 Clay</button>
+          <button class="preset-btn" data-view="normal">法线贴图 Normal</button>
+          <button class="preset-btn" data-view="depth">分层深度 Depth</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>光源与着色参数</span></div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Light Height Z (光源高度)</span><span class="slider-val" id="valLightZ">0.48</span></div>
+          <input type="range" id="lightZ" min="0.12" max="1.20" step="0.02" value="0.48" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Key Intensity (主光强度)</span><span class="slider-val" id="valLightInt">1.15</span></div>
+          <input type="range" id="lightInt" min="0.4" max="2.0" step="0.05" value="1.15" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Cel Hardness (水粉硬边二分)</span><span class="slider-val" id="valCelHard">0.68</span></div>
+          <input type="range" id="celHard" min="0.0" max="1.0" step="0.02" value="0.68" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Layer Shadow (层级投影)</span><span class="slider-val" id="valShadow">0.82</span></div>
+          <input type="range" id="shadowStr" min="0.0" max="1.0" step="0.02" value="0.82" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Contact AO (层间闭塞)</span><span class="slider-val" id="valAo">0.80</span></div>
+          <input type="range" id="aoStr" min="0.0" max="1.2" step="0.02" value="0.80" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Rim Light (轮廓边缘光)</span><span class="slider-val" id="valRim">0.72</span></div>
+          <input type="range" id="rimStr" min="0.0" max="1.5" step="0.05" value="0.72" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Metal Specular (刀刃金属高光)</span><span class="slider-val" id="valSpec">0.85</span></div>
+          <input type="range" id="specStr" min="0.0" max="1.6" step="0.05" value="0.85" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Layers & Per-Part Transform -->
+    <div class="panel-body hidden" id="viewLayers">
+      <div class="section">
+        <div class="section-title">
+          <span>拆分部件清单（由前到后）</span>
+          <button class="mini-btn" id="btnShowAllLayers">全显</button>
+        </div>
+        <div class="layer-list" id="layerList"></div>
+      </div>
+
+      <div class="section" id="partInspector">
+        <div class="section-title">
+          <span id="selectedPartTitle">选中部件微调</span>
+          <button class="mini-btn" id="btnResetPart">重置此部件</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Offset X</span><span class="slider-val" id="valPartX">0 px</span></div>
+          <input type="range" id="partOffsetX" min="-180" max="180" step="1" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Offset Y</span><span class="slider-val" id="valPartY">0 px</span></div>
+          <input type="range" id="partOffsetY" min="-180" max="180" step="1" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Rotation</span><span class="slider-val" id="valPartRot">0.0°</span></div>
+          <input type="range" id="partRot" min="-45" max="45" step="0.5" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Scale</span><span class="slider-val" id="valPartScale">1.00×</span></div>
+          <input type="range" id="partScale" min="0.5" max="1.5" step="0.01" value="1" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span class="slider-label">Opacity</span><span class="slider-val" id="valPartAlpha">100%</span></div>
+          <input type="range" id="partAlpha" min="0" max="1" step="0.02" value="1" />
+        </div>
+        <div style="display:flex; gap:8px; margin-top:4px;">
+          <button class="mini-btn" id="btnExportJson" style="flex:1; padding:7px;">导出当前调参 JSON</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="relight_gl.js"></script>
+  <script>
+    const CANVAS_W = 832;
+    const CANVAS_H = 1248;
+
+    // 11 semantic Live2D parts (Z-order back -> front: skirt_back -> legs -> skirt_front)
+    const PARTS_DEF = [
+      { id: "back_hair",        label: "后发长丝",     tag: "物理头发", file: "parts/back_hair.png",        pivot: [486, 355], explode: [-230, -40] },
+      { id: "skirt_back",       label: "后裙摆内衬",   tag: "后景布料", file: "parts/skirt_back.png",       pivot: [468, 632], explode: [-165, 220] },
+      { id: "legs",             label: "双腿与草履",   tag: "下肢",     file: "parts/legs.png",             pivot: [460, 770], explode: [0, 210] },
+      { id: "skirt_front",      label: "前和服裙摆",   tag: "前景布料", file: "parts/skirt_front.png",      pivot: [468, 632], explode: [-120, 145] },
+      { id: "sash_tassel",      label: "垂带与流苏",   tag: "钟摆物理", file: "parts/sash_tassel.png",      pivot: [462, 626], explode: [115, 165] },
+      { id: "sleeve_left_view", label: "左侧宽袖",     tag: "布料物理", file: "parts/sleeve_left_view.png", pivot: [396, 520], explode: [-260, 75] },
+      { id: "sleeve_right_view",label: "右侧宽袖",     tag: "布料物理", file: "parts/sleeve_right_view.png",pivot: [544, 512], explode: [255, 85] },
+      { id: "torso",            label: "上身与腰封",   tag: "躯干核心", file: "parts/torso.png",            pivot: [478, 610], explode: [0, 30] },
+      { id: "weapon",           label: "薙刀与双握持", tag: "武器层",   file: "parts/weapon.png",           pivot: [452, 575], explode: [-195, -185], extra: "parts/hands_overlay.png" },
+      { id: "head",             label: "头部与眼部",   tag: "2.5D 脸部", file: "parts/head_open.png",       pivot: [486, 448], explode: [205, -135] },
+      { id: "front_hair",       label: "前发与发饰",   tag: "2.5D 视差", file: "parts/front_hair.png",      pivot: [490, 330], explode: [245, -240] },
+    ];
+
+    const EXTRA_IMAGES = {
+      head_sclera: "parts/head_sclera.png",
+      head_closed: "parts/head_closed.png",
+      eye_iris: "parts/eye_iris.png",
+      eye_socket_mask: "parts/eye_socket_mask.png",
+      hands_overlay: "parts/hands_overlay.png",
+      cuff_left_front: "parts/cuff_left_front.png",
+      cuff_right_front: "parts/cuff_right_front.png",
+      reference: "reference_832x1248.png",
+    };
+
+    const images = {};
+    const normalImages = {};
+    const dmImages = {};
+    const partState = {};
+    PARTS_DEF.forEach(p => {
+      partState[p.id] = { visible: true, ox: 0, oy: 0, rot: 0, scale: 1, alpha: 1 };
+    });
+
+    // 2D Relighting state & presets
+    const LIGHT_PRESETS = {
+      moonlit:  { keyColor: [0.88, 0.96, 1.12], shadowColor: [0.42, 0.49, 0.70], rimColor: [0.58, 0.88, 1.00], orbHex: "#a8dcff", lx: 0.78, ly: 0.24, lz: 0.42, intensity: 1.16, celHard: 0.65, shadowStr: 0.85, aoStr: 0.82, rimStr: 0.78, specStr: 0.95 },
+      campfire: { keyColor: [1.22, 0.94, 0.72], shadowColor: [0.40, 0.46, 0.64], rimColor: [1.00, 0.74, 0.42], orbHex: "#ffb464", lx: 0.22, ly: 0.62, lz: 0.38, intensity: 1.22, celHard: 0.62, shadowStr: 0.88, aoStr: 0.85, rimStr: 0.82, specStr: 0.90 },
+      sunrise:  { keyColor: [1.18, 1.06, 0.92], shadowColor: [0.52, 0.54, 0.72], rimColor: [1.00, 0.88, 0.62], orbHex: "#ffe1a0", lx: 0.82, ly: 0.34, lz: 0.32, intensity: 1.18, celHard: 0.70, shadowStr: 0.86, aoStr: 0.80, rimStr: 1.00, specStr: 1.00 },
+      dual:     { keyColor: [0.92, 1.06, 1.16], shadowColor: [0.46, 0.44, 0.68], rimColor: [1.00, 0.72, 0.56], orbHex: "#9ee8ff", lx: 0.26, ly: 0.28, lz: 0.40, intensity: 1.15, celHard: 0.60, shadowStr: 0.84, aoStr: 0.82, rimStr: 0.92, specStr: 0.95 },
+    };
+
+    const lightCfg = {
+      enabled: true,
+      orbit: false,
+      preset: "moonlit",
+      viewMode: 0, // 0=Lit, 1=Clay, 2=Normal, 3=Depth
+      draggingOrb: false,
+      orbScreenX: 0,
+      orbScreenY: 0,
+      ...LIGHT_PRESETS.moonlit,
+    };
+
+    // Synchronized offscreen buffers for WebGL 2D Relighting
+    const colorBuf = document.createElement("canvas");
+    colorBuf.width = CANVAS_W; colorBuf.height = CANVAS_H;
+    const colorBufCtx = colorBuf.getContext("2d");
+
+    const normalBuf = document.createElement("canvas");
+    normalBuf.width = CANVAS_W; normalBuf.height = CANVAS_H;
+    const normalBufCtx = normalBuf.getContext("2d");
+
+    const dmBuf = document.createElement("canvas");
+    dmBuf.width = CANVAS_W; dmBuf.height = CANVAS_H;
+    const dmBufCtx = dmBuf.getContext("2d");
+
+    const relightGL = window.KasumiRelightGL ? window.KasumiRelightGL.create(CANVAS_W, CANVAS_H) : null;
+
+    // Live2D Parameters (manual target vs smoothed current)
+    const params = {
+      angleX: 0,
+      angleY: 0,
+      angleZ: 0,
+      eyeOpen: 1,
+      eyeX: 0,
+      eyeY: 0,
+      bodyZ: 0,
+      breath: 0.5,
+      weapon: 0,
+      wind: 0.35,
+      physics: 1.0,
+    };
+
+    const state = {
+      mouseTrack: true,
+      autoIdle: true,
+      exploded: false,
+      explodeT: 0,
+      showPivots: false,
+      refOverlay: false,
+      bgMode: 0, // 0 dark, 1 paper, 2 checker
+      selectedPart: "front_hair",
+      preset: "idle",
+      // Camera pan/zoom
+      camX: 0,
+      camY: 0,
+      camZoom: 1,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      // Mouse normalized (-1..1)
+      mouseNX: 0,
+      mouseNY: 0,
+      // Blink state
+      nextBlinkTime: 2.2,
+      blinkPhase: -1, // -1 idle, 0..1 blinking
+      // Spring physics states (value & velocity)
+      springs: {
+        hairBack:   { v: 0, vel: 0 },
+        hairFront:  { v: 0, vel: 0 },
+        tassel:     { v: 0, vel: 0 },
+        skirt:      { v: 0, vel: 0 },
+        sleeveL:    { v: 0, vel: 0 },
+        sleeveR:    { v: 0, vel: 0 },
+      },
+      // Smoothed live parameters
+      cur: { angleX: 0, angleY: 0, angleZ: 0, eyeX: 0, eyeY: 0, eyeOpen: 1, bodyZ: 0, breath: 0.5, weapon: 0 },
+      prevHeadX: 0,
+      prevBodyZ: 0,
+    };
+
+    // Offscreen canvas for eye-iris clipping inside eye sockets
+    const eyeScratch = document.createElement("canvas");
+    eyeScratch.width = CANVAS_W;
+    eyeScratch.height = CANVAS_H;
+    const eyeCtx = eyeScratch.getContext("2d");
+
+    // Offscreen canvas for hands inverted-mask clipping (cuff rims mask ONLY wrists, never naginata shaft!)
+    const handsScratch = document.createElement("canvas");
+    handsScratch.width = CANVAS_W;
+    handsScratch.height = CANVAS_H;
+    const handsCtx = handsScratch.getContext("2d");
+
+    const canvas = document.getElementById("live2dCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function loadAllAssets() {
+      const entries = [
+        ...PARTS_DEF.map(p => [p.id, p.file]),
+        ...Object.entries(EXTRA_IMAGES),
+      ];
+      const normPartNames = [
+        ["back_hair", "back_hair"], ["skirt_back", "skirt_back"], ["legs", "legs"],
+        ["skirt_front", "skirt_front"], ["sash_tassel", "sash_tassel"],
+        ["sleeve_left_view", "sleeve_left_view"], ["sleeve_right_view", "sleeve_right_view"],
+        ["torso", "torso"], ["weapon", "weapon"], ["hands_overlay", "hands_overlay"],
+        ["head", "head_open"], ["front_hair", "front_hair"],
+      ];
+      await Promise.all([
+        ...entries.map(async ([k, src]) => { images[k] = await loadImage(src); }),
+        ...normPartNames.map(async ([k, fname]) => {
+          normalImages[k] = await loadImage(`parts_normal/${fname}_n.png`);
+          dmImages[k] = await loadImage(`parts_normal/${fname}_dm.png`);
+        }),
+      ]);
+      document.getElementById("loadingOverlay").classList.add("hidden");
+      buildLayerUI();
+      selectPart("front_hair");
+      syncLightSliders();
+      requestAnimationFrame(tick);
+    }
+
+    // Spring integrator
+    function stepSpring(s, target, stiffness, damping, dt) {
+      const force = (target - s.v) * stiffness;
+      s.vel = (s.vel + force * dt) * Math.exp(-damping * dt);
+      s.v += s.vel * dt;
+      return s.v;
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      return { w: rect.width, h: rect.height, dpr };
+    }
+
+    // Helper: draw image with pivot transform + optional user offset onto target context
+    function drawPartWithPivot(tCtx, img, pivot, dx, dy, rotDeg, sx, sy, alpha, partId, showOverlays) {
+      const ps = partState[partId];
+      if (!ps.visible || alpha <= 0.004) return;
+      const totalAlpha = alpha * ps.alpha;
+      if (totalAlpha <= 0.004) return;
+
+      const def = PARTS_DEF.find(p => p.id === partId);
+      const ex = def ? def.explode[0] * state.explodeT : 0;
+      const ey = def ? def.explode[1] * state.explodeT : 0;
+
+      tCtx.save();
+      tCtx.globalAlpha *= totalAlpha;
+      tCtx.translate(pivot[0] + dx + ps.ox + ex, pivot[1] + dy + ps.oy + ey);
+      tCtx.rotate(((rotDeg + ps.rot) * Math.PI) / 180);
+      tCtx.scale(sx * ps.scale, sy * ps.scale);
+      tCtx.translate(-pivot[0], -pivot[1]);
+      tCtx.drawImage(img, 0, 0);
+
+      if (showOverlays && state.showPivots) {
+        tCtx.globalAlpha = 1;
+        tCtx.fillStyle = partId === state.selectedPart ? "#ffd166" : "#8fb8a8";
+        tCtx.strokeStyle = "#121720";
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.arc(pivot[0], pivot[1], 7, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.stroke();
+      }
+      tCtx.restore();
+
+      if (showOverlays && state.explodeT > 0.35 && def) {
+        tCtx.save();
+        tCtx.globalAlpha = Math.min(1, (state.explodeT - 0.35) / 0.4);
+        tCtx.font = "600 18px -apple-system, PingFang SC, sans-serif";
+        const lx = pivot[0] + dx + ps.ox + ex;
+        const ly = pivot[1] + dy + ps.oy + ey - 24;
+        const text = def.label;
+        const tw = tCtx.measureText(text).width + 18;
+        tCtx.fillStyle = "rgba(18, 23, 32, 0.82)";
+        tCtx.strokeStyle = "rgba(216, 188, 130, 0.65)";
+        tCtx.lineWidth = 1.5;
+        tCtx.beginPath();
+        tCtx.roundRect(lx - tw / 2, ly - 16, tw, 28, 8);
+        tCtx.fill();
+        tCtx.stroke();
+        tCtx.fillStyle = "#eee8da";
+        tCtx.textAlign = "center";
+        tCtx.textBaseline = "middle";
+        tCtx.fillText(text, lx, ly - 2);
+        tCtx.restore();
+      }
+    }
+
+    // Draw the head (open eyes with gaze-tracking iris + smooth blink, or normal/dm pass)
+    function drawHeadPart(tCtx, pivot, dx, dy, rotDeg, sx, sy, eyeOpen, eyeX, eyeY, passType) {
+      const ps = partState.head;
+      if (!ps.visible || ps.alpha <= 0.004) return;
+      const def = PARTS_DEF.find(p => p.id === "head");
+      const ex = def.explode[0] * state.explodeT;
+      const ey = def.explode[1] * state.explodeT;
+
+      if (passType === "color") {
+        // Render gaze-shifted iris clipped to eye_socket_mask onto eyeScratch
+        eyeCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        eyeCtx.globalCompositeOperation = "source-over";
+        eyeCtx.drawImage(images.eye_iris, eyeX * 6.5, eyeY * 4.0);
+        eyeCtx.globalCompositeOperation = "destination-in";
+        eyeCtx.drawImage(images.eye_socket_mask, 0, 0);
+        eyeCtx.globalCompositeOperation = "source-over";
+      }
+
+      tCtx.save();
+      tCtx.globalAlpha *= ps.alpha;
+      tCtx.translate(pivot[0] + dx + ps.ox + ex, pivot[1] + dy + ps.oy + ey);
+      tCtx.rotate(((rotDeg + ps.rot) * Math.PI) / 180);
+      tCtx.scale(sx * ps.scale, sy * ps.scale);
+      tCtx.translate(-pivot[0], -pivot[1]);
+
+      if (passType === "normal") {
+        tCtx.drawImage(normalImages.head, 0, 0);
+      } else if (passType === "dm") {
+        tCtx.drawImage(dmImages.head, 0, 0);
+      } else {
+        if (eyeOpen > 0.01) {
+          tCtx.drawImage(images.head_sclera, 0, 0);
+          tCtx.drawImage(eyeScratch, 0, 0);
+          if (eyeOpen < 0.99) {
+            tCtx.save();
+            tCtx.globalAlpha *= (1 - eyeOpen);
+            tCtx.drawImage(images.head_closed, 0, 0);
+            tCtx.restore();
+          }
+        } else {
+          tCtx.drawImage(images.head_closed, 0, 0);
+        }
+      }
+
+      if (passType === "color" && state.showPivots) {
+        tCtx.globalAlpha = 1;
+        tCtx.fillStyle = state.selectedPart === "head" ? "#ffd166" : "#8fb8a8";
+        tCtx.strokeStyle = "#121720";
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.arc(pivot[0], pivot[1], 7, 0, Math.PI * 2);
+        tCtx.fill();
+        tCtx.stroke();
+      }
+      tCtx.restore();
+
+      if (passType === "color" && state.explodeT > 0.35) {
+        tCtx.save();
+        tCtx.globalAlpha = Math.min(1, (state.explodeT - 0.35) / 0.4);
+        tCtx.font = "600 18px -apple-system, PingFang SC, sans-serif";
+        const lx = pivot[0] + dx + ps.ox + ex;
+        const ly = pivot[1] + dy + ps.oy + ey - 24;
+        const text = def.label;
+        const tw = tCtx.measureText(text).width + 18;
+        tCtx.fillStyle = "rgba(18, 23, 32, 0.82)";
+        tCtx.strokeStyle = "rgba(216, 188, 130, 0.65)";
+        tCtx.lineWidth = 1.5;
+        tCtx.beginPath();
+        tCtx.roundRect(lx - tw / 2, ly - 16, tw, 28, 8);
+        tCtx.fill();
+        tCtx.stroke();
+        tCtx.fillStyle = "#eee8da";
+        tCtx.textAlign = "center";
+        tCtx.textBaseline = "middle";
+        tCtx.fillText(text, lx, ly - 2);
+        tCtx.restore();
+      }
+    }
+
+    let lastTime = performance.now();
+    let fpsFrames = 0;
+    let fpsAcc = 0;
+    let fpsDisplay = 60;
+
+    function tick(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      const t = now / 1000;
+
+      fpsFrames++;
+      fpsAcc += dt;
+      if (fpsAcc >= 0.4) {
+        fpsDisplay = Math.round(fpsFrames / fpsAcc);
+        fpsFrames = 0;
+        fpsAcc = 0;
+        document.getElementById("fpsReadout").textContent = `${fpsDisplay} FPS · ${Math.round(state.camZoom * 100)}%`;
+      }
+
+      // Target parameters combining sliders + mouse tracking + auto idle
+      let targetAngleX = params.angleX;
+      let targetAngleY = params.angleY;
+      let targetAngleZ = params.angleZ;
+      let targetEyeX = params.eyeX;
+      let targetEyeY = params.eyeY;
+      let targetEyeOpen = params.eyeOpen;
+      let targetBodyZ = params.bodyZ;
+      let targetBreath = params.breath;
+      let targetWeapon = params.weapon;
+
+      if (state.mouseTrack) {
+        targetAngleX += state.mouseNX * 14;
+        targetAngleY += -state.mouseNY * 12;
+        targetAngleZ += state.mouseNX * 4.5;
+        targetEyeX += state.mouseNX * 0.85;
+        targetEyeY += state.mouseNY * 0.75;
+        targetBodyZ += state.mouseNX * 2.0;
+      }
+
+      if (state.autoIdle) {
+        const breathWave = 0.5 + 0.5 * Math.sin(t * 1.9);
+        targetBreath = breathWave;
+        targetBodyZ += Math.sin(t * 0.95) * 1.1;
+        targetAngleZ += Math.sin(t * 0.8 + 0.6) * 1.2;
+        targetWeapon += Math.sin(t * 1.35 + 0.3) * 1.2;
+
+        // Natural blink scheduler
+        if (state.preset !== "serene") {
+          state.nextBlinkTime -= dt;
+          if (state.nextBlinkTime <= 0 && state.blinkPhase < 0) {
+            state.blinkPhase = 0;
+            state.nextBlinkTime = 2.6 + Math.random() * 3.2;
+          }
+        }
+      }
+
+      // Advance active blink
+      let blinkMult = 1.0;
+      if (state.blinkPhase >= 0) {
+        state.blinkPhase += dt * 5.8; // ~0.17s full blink
+        if (state.blinkPhase >= 1) {
+          state.blinkPhase = -1;
+          blinkMult = 1.0;
+        } else {
+          // Fast close, smooth open
+          const p = state.blinkPhase;
+          blinkMult = p < 0.42 ? 1 - p / 0.42 : (p - 0.42) / 0.58;
+        }
+      }
+      targetEyeOpen = Math.max(0, Math.min(1, targetEyeOpen * blinkMult));
+
+      // Preset overlays
+      if (state.preset === "combat") {
+        targetWeapon += -6.5 + Math.sin(t * 2.6) * 2.4;
+        targetBodyZ += -3.5;
+        targetAngleZ += 2.5;
+      } else if (state.preset === "serene") {
+        targetEyeOpen = 0;
+        targetAngleY += -4;
+      }
+
+      // Smooth interpolation
+      const sm = 1 - Math.exp(-10 * dt);
+      const cur = state.cur;
+      cur.angleX = lerp(cur.angleX, Math.max(-18, Math.min(18, targetAngleX)), sm);
+      cur.angleY = lerp(cur.angleY, Math.max(-20, Math.min(20, targetAngleY)), sm);
+      cur.angleZ = lerp(cur.angleZ, Math.max(-18, Math.min(18, targetAngleZ)), sm);
+      cur.eyeX   = lerp(cur.eyeX,   Math.max(-1, Math.min(1, targetEyeX)), 1 - Math.exp(-16 * dt));
+      cur.eyeY   = lerp(cur.eyeY,   Math.max(-1, Math.min(1, targetEyeY)), 1 - Math.exp(-16 * dt));
+      cur.eyeOpen = lerp(cur.eyeOpen, targetEyeOpen, 1 - Math.exp(-26 * dt));
+      cur.bodyZ  = lerp(cur.bodyZ,  targetBodyZ, sm);
+      cur.breath = lerp(cur.breath, targetBreath, sm);
+      cur.weapon = lerp(cur.weapon, targetWeapon, sm);
+
+      // Exploded transition
+      state.explodeT = lerp(state.explodeT, state.exploded ? 1 : 0, 1 - Math.exp(-8 * dt));
+
+      // Physics forces from head/body motion + wind
+      const headVelX = (cur.angleX - state.prevHeadX) / Math.max(dt, 0.008);
+      const bodyVelZ = (cur.bodyZ - state.prevBodyZ) / Math.max(dt, 0.008);
+      state.prevHeadX = cur.angleX;
+      state.prevBodyZ = cur.bodyZ;
+
+      const wind = params.wind;
+      const phys = params.physics;
+      const windWave1 = Math.sin(t * 2.3) * 0.7 + Math.sin(t * 4.1 + 1.2) * 0.3;
+      const windWave2 = Math.sin(t * 2.7 + 0.8) * 0.65 + Math.cos(t * 3.8) * 0.35;
+
+      const sp = state.springs;
+      const hairBackSway  = stepSpring(sp.hairBack,  (-headVelX * 0.06 - cur.bodyZ * 0.35 + windWave1 * 4.2 * wind) * phys, 42, 4.5, dt);
+      const hairFrontSway = stepSpring(sp.hairFront, (-headVelX * 0.04 - cur.angleZ * 0.25 + windWave2 * 2.2 * wind) * phys, 58, 5.5, dt);
+      const tasselSway    = stepSpring(sp.tassel,    (-bodyVelZ * 0.15 - cur.bodyZ * 0.8 + windWave2 * 7.5 * wind) * phys, 32, 3.2, dt);
+      const skirtSway     = stepSpring(sp.skirt,     (-bodyVelZ * 0.08 - cur.bodyZ * 0.3 + windWave1 * 3.2 * wind) * phys, 38, 4.4, dt);
+      const sleeveLSway   = stepSpring(sp.sleeveL,   (-bodyVelZ * 0.1 + windWave1 * 5.0 * wind) * phys, 35, 4.0, dt);
+      const sleeveRSway   = stepSpring(sp.sleeveR,   (-bodyVelZ * 0.1 + windWave2 * 4.6 * wind) * phys, 36, 4.1, dt);
+
+      // Render
+      const { w, h, dpr } = resizeCanvas();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // Fit canvas into viewport (automatically zoom out slightly for side-by-side ref comparison!)
+      const refFitFactor = state.refOverlay ? 0.56 : 0.94;
+      const baseScale = Math.min((w - 60) / CANVAS_W, (h - 90) / CANVAS_H) * refFitFactor;
+      const scale = baseScale * state.camZoom;
+      const liveShiftX = state.refOverlay ? CANVAS_W * 0.48 * scale : 0;
+      const originX = w / 2 + state.camX + liveShiftX - (CANVAS_W * scale) / 2;
+      const originY = h / 2 + state.camY - (CANVAS_H * scale) / 2;
+
+      // Side-by-side original reference portrait on the left (100% opaque, never covered!)
+      if (state.refOverlay && images.reference) {
+        const refOriginX = w / 2 + state.camX - CANVAS_W * 0.48 * scale - (CANVAS_W * scale) / 2;
+        ctx.save();
+        ctx.translate(refOriginX, originY);
+        ctx.scale(scale, scale);
+        ctx.drawImage(images.reference, 0, 0);
+        ctx.font = "600 22px -apple-system, PingFang SC, sans-serif";
+        ctx.fillStyle = "rgba(238, 232, 218, 0.85)";
+        ctx.textAlign = "center";
+        ctx.fillText("原图参考 (Reference)", CANVAS_W * 0.5, CANVAS_H - 18);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(originX, originY);
+      ctx.scale(scale, scale);
+
+      // Compute kinematic offsets
+      const breathFloatY = (cur.breath - 0.5) * -9.0; // gentle floating bob
+      const chestLiftY = (cur.breath - 0.5) * -5.5;
+      const chestScaleY = 1 + (cur.breath - 0.5) * 0.022;
+      const bodyRot = cur.bodyZ;
+      const rootShiftX = cur.angleX * 0.18;
+
+      // Cohesive 3/4-profile head & hair parallax (all share neck pivot [486, 448] for tilt so bangs NEVER slide over eyes
+      // and back hair crown NEVER detaches from front braids!)
+      const headTiltZ = cur.angleZ + cur.angleX * 0.14;
+      const headParallaxX = cur.angleX * 0.18;
+      const headParallaxY = -cur.angleY * 0.15;
+      // Back hair follows head gently (slightly less than head for subtle depth, never opposite!)
+      const backHairParallaxX = cur.angleX * 0.08;
+      const backHairParallaxY = -cur.angleY * 0.06;
+      // Front hair leads head by a restrained +0.09*angleX so bangs stay clear of the far eye
+      const frontHairParallaxX = cur.angleX * 0.26;
+      const frontHairParallaxY = -cur.angleY * 0.20;
+      const headPerspScaleX = 1 - Math.abs(cur.angleX) * 0.0022;
+
+      // Auto-orbiting 3D light if enabled
+      if (lightCfg.enabled && lightCfg.orbit && !lightCfg.draggingOrb) {
+        lightCfg.lx = 0.50 + Math.cos(t * 1.15) * 0.36;
+        lightCfg.ly = 0.44 + Math.sin(t * 1.15) * 0.28;
+      }
+
+      // Compute exact wrist arc displacements from weapon rotation around (452, 575)
+      const wRad = (cur.weapon * Math.PI) / 180;
+      const wCos = Math.cos(wRad);
+      const wSin = Math.sin(wRad);
+      const wBaseDx = cur.weapon * 0.4;
+      const wBaseDy = chestLiftY * 0.9;
+      const uwx = 368 - 452, uwy = 522 - 575;
+      const cuffLDx = wBaseDx + (uwx * wCos - uwy * wSin - uwx);
+      const cuffLDy = wBaseDy + (uwx * wSin + uwy * wCos - uwy);
+      const cuffLRot = cur.weapon * 0.55 + sleeveLSway * 0.45;
+      const lwx = 548 - 452, lwy = 665 - 575;
+      const cuffRDx = wBaseDx + (lwx * wCos - lwy * wSin - lwx);
+      const cuffRDy = wBaseDy + (lwx * wSin + lwy * wCos - lwy);
+      const cuffRRot = cur.weapon * 0.50 + sleeveRSway * 0.45;
+
+      // Helper to render the complete animated Kasumi rig into any 832x1248 context (color, normal, or dm)
+      function renderRigPass(tCtx, imgSrc, passType) {
+        const showOv = (passType === "color") && !lightCfg.enabled;
+        tCtx.save();
+        tCtx.translate(468 + rootShiftX, 640 + breathFloatY);
+        tCtx.rotate((bodyRot * Math.PI) / 180);
+        tCtx.translate(-468, -640);
+
+        // 1. Back Hair
+        drawPartWithPivot(tCtx, imgSrc.back_hair, [486, 448], backHairParallaxX, backHairParallaxY + chestLiftY * 0.85, headTiltZ * 0.85 + hairBackSway * 0.8, 1 + Math.abs(cur.angleX) * 0.001, 1, 1, "back_hair", showOv);
+        // 2. Back Skirt
+        drawPartWithPivot(tCtx, imgSrc.skirt_back, [468, 632], 0, chestLiftY * 0.15, skirtSway * 0.9, 1 + Math.abs(skirtSway) * 0.003, 1, 1, "skirt_back", showOv);
+        // 3. Legs
+        drawPartWithPivot(tCtx, imgSrc.legs, [460, 770], -rootShiftX * 0.3, -breathFloatY * 0.22, -bodyRot * 0.35 + Math.sin(t * 1.4) * 0.8 * (state.autoIdle ? 1 : 0), 1, 1, 1, "legs", showOv);
+        // 4. Front Skirt
+        drawPartWithPivot(tCtx, imgSrc.skirt_front, [468, 632], 0, chestLiftY * 0.15, skirtSway, 1 + Math.abs(skirtSway) * 0.003, 1, 1, "skirt_front", showOv);
+        // 5. Sash Tassel
+        drawPartWithPivot(tCtx, imgSrc.sash_tassel, [462, 626], 0, chestLiftY * 0.2, tasselSway, 1, 1, 1, "sash_tassel", showOv);
+        // 6. Sleeves
+        drawPartWithPivot(tCtx, imgSrc.sleeve_left_view, [368, 522], cuffLDx, cuffLDy, cuffLRot, 1, 1, 1, "sleeve_left_view", showOv);
+        drawPartWithPivot(tCtx, imgSrc.sleeve_right_view, [548, 665], cuffRDx, cuffRDy, cuffRRot, 1, 1, 1, "sleeve_right_view", showOv);
+        // 7. Torso
+        drawPartWithPivot(tCtx, imgSrc.torso, [478, 610], 0, chestLiftY * 0.45, bodyRot * 0.15, 1, chestScaleY, 1, "torso", showOv);
+        // 8. Weapon + Inverted-Masked Hands
+        drawPartWithPivot(tCtx, imgSrc.weapon, [452, 575], wBaseDx, wBaseDy, cur.weapon, 1, 1, 1, "weapon", showOv);
+        if (imgSrc.hands_overlay && partState.weapon.visible) {
+          const psW = partState.weapon;
+          const exW = PARTS_DEF.find(p => p.id === "weapon").explode;
+          handsCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+          handsCtx.save();
+          handsCtx.globalCompositeOperation = "source-over";
+          handsCtx.translate(452 + wBaseDx + psW.ox + exW[0] * state.explodeT, 575 + wBaseDy + psW.oy + exW[1] * state.explodeT);
+          handsCtx.rotate(((cur.weapon + psW.rot) * Math.PI) / 180);
+          handsCtx.scale(psW.scale, psW.scale);
+          handsCtx.translate(-452, -575);
+          handsCtx.drawImage(imgSrc.hands_overlay, 0, 0);
+          handsCtx.restore();
+          if (state.explodeT < 0.05) {
+            handsCtx.globalCompositeOperation = "destination-out";
+            if (images.cuff_left_front && partState.sleeve_left_view.visible) {
+              const psL = partState.sleeve_left_view;
+              handsCtx.save();
+              handsCtx.translate(368 + cuffLDx + psL.ox, 522 + cuffLDy + psL.oy);
+              handsCtx.rotate(((cuffLRot + psL.rot) * Math.PI) / 180);
+              handsCtx.scale(psL.scale, psL.scale);
+              handsCtx.translate(-368, -522);
+              handsCtx.drawImage(images.cuff_left_front, 0, 0);
+              handsCtx.restore();
+            }
+            if (images.cuff_right_front && partState.sleeve_right_view.visible) {
+              const psR = partState.sleeve_right_view;
+              handsCtx.save();
+              handsCtx.translate(548 + cuffRDx + psR.ox, 665 + cuffRDy + psR.oy);
+              handsCtx.rotate(((cuffRRot + psR.rot) * Math.PI) / 180);
+              handsCtx.scale(psR.scale, psR.scale);
+              handsCtx.translate(-548, -665);
+              handsCtx.drawImage(images.cuff_right_front, 0, 0);
+              handsCtx.restore();
+            }
+            handsCtx.globalCompositeOperation = "source-over";
+          }
+          tCtx.save();
+          tCtx.globalAlpha *= psW.alpha;
+          tCtx.drawImage(handsScratch, 0, 0);
+          tCtx.restore();
+        }
+        // 9. Head
+        drawHeadPart(tCtx, [486, 448], headParallaxX, headParallaxY + chestLiftY, headTiltZ, headPerspScaleX, 1, cur.eyeOpen, cur.eyeX, cur.eyeY, passType);
+        // 10. Front Hair
+        drawPartWithPivot(tCtx, imgSrc.front_hair, [486, 448], frontHairParallaxX, frontHairParallaxY + chestLiftY, headTiltZ + hairFrontSway * 0.45, headPerspScaleX, 1, 1, "front_hair", showOv);
+        tCtx.restore();
+      }
+
+      if (lightCfg.enabled && relightGL && state.explodeT < 0.05) {
+        colorBufCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        normalBufCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        dmBufCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        renderRigPass(colorBufCtx, images, "color");
+        renderRigPass(normalBufCtx, normalImages, "normal");
+        renderRigPass(dmBufCtx, dmImages, "dm");
+        relightGL.render(colorBuf, normalBuf, dmBuf, lightCfg);
+        ctx.drawImage(relightGL.canvas, 0, 0);
+      } else {
+        renderRigPass(ctx, images, "color");
+      }
+
+      ctx.restore();
+
+      // Draw interactive draggable glowing 3D Light Orb in screen coordinates
+      if (lightCfg.enabled && relightGL && state.explodeT < 0.05) {
+        const ox = originX + lightCfg.lx * CANVAS_W * scale;
+        const oy = originY + lightCfg.ly * CANVAS_H * scale;
+        lightCfg.orbScreenX = ox;
+        lightCfg.orbScreenY = oy;
+
+        ctx.save();
+        const halo = ctx.createRadialGradient(ox, oy, 4, ox, oy, 38);
+        halo.addColorStop(0, lightCfg.orbHex);
+        halo.addColorStop(0.35, lightCfg.orbHex + "66");
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = lightCfg.orbHex;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "600 11px -apple-system, PingFang SC, sans-serif";
+        ctx.fillStyle = "rgba(238, 232, 218, 0.85)";
+        ctx.textAlign = "center";
+        ctx.fillText("拖动光源", ox, oy + 24);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    // ---------- UI Wiring ----------
+    function bindParamSlider(id, valId, key, fmt) {
+      const el = document.getElementById(id);
+      const valEl = document.getElementById(valId);
+      el.addEventListener("input", () => {
+        params[key] = parseFloat(el.value);
+        valEl.textContent = fmt(params[key]);
+      });
+    }
+
+    bindParamSlider("paramAngleX", "valAngleX", "angleX", v => v.toFixed(1));
+    bindParamSlider("paramAngleY", "valAngleY", "angleY", v => v.toFixed(1));
+    bindParamSlider("paramAngleZ", "valAngleZ", "angleZ", v => `${v.toFixed(1)}°`);
+    bindParamSlider("paramEyeOpen", "valEyeOpen", "eyeOpen", v => v.toFixed(2));
+    bindParamSlider("paramEyeX", "valEyeX", "eyeX", v => v.toFixed(2));
+    bindParamSlider("paramEyeY", "valEyeY", "eyeY", v => v.toFixed(2));
+    bindParamSlider("paramBodyZ", "valBodyZ", "bodyZ", v => `${v.toFixed(1)}°`);
+    bindParamSlider("paramBreath", "valBreath", "breath", v => v.toFixed(2));
+    bindParamSlider("paramWeapon", "valWeapon", "weapon", v => `${v.toFixed(1)}°`);
+    bindParamSlider("paramWind", "valWind", "wind", v => v.toFixed(2));
+    bindParamSlider("paramPhysics", "valPhysics", "physics", v => v.toFixed(2));
+
+    function syncParamSliders() {
+      const map = [
+        ["paramAngleX", "valAngleX", "angleX", v => v.toFixed(1)],
+        ["paramAngleY", "valAngleY", "angleY", v => v.toFixed(1)],
+        ["paramAngleZ", "valAngleZ", "angleZ", v => `${v.toFixed(1)}°`],
+        ["paramEyeOpen", "valEyeOpen", "eyeOpen", v => v.toFixed(2)],
+        ["paramEyeX", "valEyeX", "eyeX", v => v.toFixed(2)],
+        ["paramEyeY", "valEyeY", "eyeY", v => v.toFixed(2)],
+        ["paramBodyZ", "valBodyZ", "bodyZ", v => `${v.toFixed(1)}°`],
+        ["paramBreath", "valBreath", "breath", v => v.toFixed(2)],
+        ["paramWeapon", "valWeapon", "weapon", v => `${v.toFixed(1)}°`],
+        ["paramWind", "valWind", "wind", v => v.toFixed(2)],
+        ["paramPhysics", "valPhysics", "physics", v => v.toFixed(2)],
+      ];
+      map.forEach(([id, vid, k, fmt]) => {
+        document.getElementById(id).value = params[k];
+        document.getElementById(vid).textContent = fmt(params[k]);
+      });
+    }
+
+    // Presets (scoped to Live2D pose presets only)
+    document.querySelectorAll(".preset-btn[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn[data-preset]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = btn.dataset.preset;
+        state.preset = p;
+        if (p === "idle") {
+          Object.assign(params, { angleX: 0, angleY: 0, angleZ: 0, eyeOpen: 1, eyeX: 0, eyeY: 0, bodyZ: 0, weapon: 0, wind: 0.35, physics: 1.0 });
+        } else if (p === "breeze") {
+          Object.assign(params, { angleX: 6, angleY: 4, angleZ: -4, eyeOpen: 1, eyeX: 0.2, eyeY: -0.1, bodyZ: 2.5, weapon: 2, wind: 1.25, physics: 1.35 });
+        } else if (p === "combat") {
+          Object.assign(params, { angleX: -8, angleY: -3, angleZ: 3, eyeOpen: 1, eyeX: -0.35, eyeY: 0.05, bodyZ: -3.5, weapon: -8, wind: 0.65, physics: 1.1 });
+        } else if (p === "serene") {
+          Object.assign(params, { angleX: 3, angleY: -5, angleZ: 4, eyeOpen: 0, eyeX: 0, eyeY: 0, bodyZ: 1, weapon: 1, wind: 0.25, physics: 0.85 });
+        }
+        syncParamSliders();
+      });
+    });
+
+    // 2D Relighting UI controls
+    function syncLightSliders() {
+      const m = [
+        ["lightZ", "valLightZ", "lz"],
+        ["lightInt", "valLightInt", "intensity"],
+        ["celHard", "valCelHard", "celHard"],
+        ["shadowStr", "valShadow", "shadowStr"],
+        ["aoStr", "valAo", "aoStr"],
+        ["rimStr", "valRim", "rimStr"],
+        ["specStr", "valSpec", "specStr"],
+      ];
+      m.forEach(([id, vid, k]) => {
+        document.getElementById(id).value = lightCfg[k];
+        document.getElementById(vid).textContent = lightCfg[k].toFixed(2);
+      });
+    }
+    [
+      ["lightZ", "valLightZ", "lz"],
+      ["lightInt", "valLightInt", "intensity"],
+      ["celHard", "valCelHard", "celHard"],
+      ["shadowStr", "valShadow", "shadowStr"],
+      ["aoStr", "valAo", "aoStr"],
+      ["rimStr", "valRim", "rimStr"],
+      ["specStr", "valSpec", "specStr"],
+    ].forEach(([id, vid, k]) => {
+      document.getElementById(id).addEventListener("input", e => {
+        lightCfg[k] = parseFloat(e.target.value);
+        document.getElementById(vid).textContent = lightCfg[k].toFixed(2);
+      });
+    });
+
+    document.querySelectorAll(".preset-btn[data-light]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn[data-light]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const key = btn.dataset.light;
+        lightCfg.preset = key;
+        Object.assign(lightCfg, LIGHT_PRESETS[key]);
+        syncLightSliders();
+      });
+    });
+
+    const VIEW_MAP = { lit: 0, clay: 1, normal: 2, depth: 3 };
+    document.querySelectorAll(".preset-btn[data-view]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".preset-btn[data-view]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        lightCfg.viewMode = VIEW_MAP[btn.dataset.view];
+      });
+    });
+
+    function toggleRelight() {
+      lightCfg.enabled = !lightCfg.enabled;
+      const tb = document.getElementById("btnRelight");
+      tb.classList.toggle("active", lightCfg.enabled);
+      tb.textContent = lightCfg.enabled ? "2D 打光: 开" : "2D 打光: 关";
+      const pb = document.getElementById("btnLightTogglePanel");
+      pb.textContent = lightCfg.enabled ? "灯光: 开" : "灯光: 关";
+      pb.style.borderColor = lightCfg.enabled ? "var(--accent-gold)" : "var(--border)";
+      pb.style.color = lightCfg.enabled ? "var(--accent-gold)" : "var(--text-muted)";
+    }
+    document.getElementById("btnOrbitLight").addEventListener("click", e => {
+      lightCfg.orbit = !lightCfg.orbit;
+      e.currentTarget.textContent = lightCfg.orbit ? "绕行: 开" : "绕行: 关";
+    });
+    document.getElementById("btnRelight").addEventListener("click", toggleRelight);
+    document.getElementById("btnLightTogglePanel").addEventListener("click", toggleRelight);
+
+    // Toolbar buttons
+    document.getElementById("btnMouseTrack").addEventListener("click", e => {
+      state.mouseTrack = !state.mouseTrack;
+      e.currentTarget.classList.toggle("active-sage", state.mouseTrack);
+      if (!state.mouseTrack) { state.mouseNX = 0; state.mouseNY = 0; }
+    });
+    document.getElementById("btnAutoIdle").addEventListener("click", e => {
+      state.autoIdle = !state.autoIdle;
+      e.currentTarget.classList.toggle("active-sage", state.autoIdle);
+    });
+    document.getElementById("btnExplode").addEventListener("click", e => {
+      state.exploded = !state.exploded;
+      e.currentTarget.classList.toggle("active", state.exploded);
+    });
+    document.getElementById("btnShowPivots").addEventListener("click", e => {
+      state.showPivots = !state.showPivots;
+      e.currentTarget.classList.toggle("active", state.showPivots);
+    });
+    document.getElementById("btnRefOverlay").addEventListener("click", e => {
+      state.refOverlay = !state.refOverlay;
+      e.currentTarget.classList.toggle("active", state.refOverlay);
+    });
+    document.getElementById("btnBgCycle").addEventListener("click", e => {
+      state.bgMode = (state.bgMode + 1) % 3;
+      const wrap = document.getElementById("stageWrap");
+      wrap.classList.remove("bg-paper", "bg-checker");
+      const labels = ["背景: 夜色", "背景: 宣纸", "背景: 透明格"];
+      if (state.bgMode === 1) wrap.classList.add("bg-paper");
+      if (state.bgMode === 2) wrap.classList.add("bg-checker");
+      e.currentTarget.textContent = labels[state.bgMode];
+    });
+    document.getElementById("btnBlinkNow").addEventListener("click", () => {
+      state.blinkPhase = 0;
+    });
+    document.getElementById("btnResetAll").addEventListener("click", () => {
+      Object.assign(params, { angleX: 0, angleY: 0, angleZ: 0, eyeOpen: 1, eyeX: 0, eyeY: 0, bodyZ: 0, breath: 0.5, weapon: 0, wind: 0.35, physics: 1.0 });
+      state.camX = 0; state.camY = 0; state.camZoom = 1;
+      state.exploded = false;
+      document.getElementById("btnExplode").classList.remove("active");
+      PARTS_DEF.forEach(p => { partState[p.id] = { visible: true, ox: 0, oy: 0, rot: 0, scale: 1, alpha: 1 }; });
+      syncParamSliders();
+      buildLayerUI();
+      selectPart(state.selectedPart);
+    });
+
+    // Tabs (3-tab switch: Live2D Params / 2D Lighting / Layers)
+    function activateTab(tabId, viewId) {
+      ["tabParams", "tabLighting", "tabLayers"].forEach(id => document.getElementById(id).classList.toggle("active", id === tabId));
+      ["viewParams", "viewLighting", "viewLayers"].forEach(id => document.getElementById(id).classList.toggle("hidden", id !== viewId));
+    }
+    document.getElementById("tabParams").addEventListener("click", () => activateTab("tabParams", "viewParams"));
+    document.getElementById("tabLighting").addEventListener("click", () => activateTab("tabLighting", "viewLighting"));
+    document.getElementById("tabLayers").addEventListener("click", () => activateTab("tabLayers", "viewLayers"));
+
+    // Layer List UI (front-to-back order for intuitive Photoshop/Live2D feel)
+    function buildLayerUI() {
+      const list = document.getElementById("layerList");
+      list.innerHTML = "";
+      [...PARTS_DEF].reverse().forEach(p => {
+        const ps = partState[p.id];
+        const row = document.createElement("div");
+        row.className = "layer-item" + (state.selectedPart === p.id ? " selected" : "");
+        row.innerHTML = `
+          <div class="layer-left">
+            <button class="layer-vis ${ps.visible ? "" : "off"}" data-id="${p.id}">${ps.visible ? "👁" : "—"}</button>
+            <span class="layer-name">${p.label}</span>
+          </div>
+          <span class="layer-tag">${p.tag}</span>
+        `;
+        row.addEventListener("click", e => {
+          if (e.target.classList.contains("layer-vis")) {
+            ps.visible = !ps.visible;
+            buildLayerUI();
+            return;
+          }
+          selectPart(p.id);
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function selectPart(id) {
+      state.selectedPart = id;
+      const def = PARTS_DEF.find(p => p.id === id);
+      const ps = partState[id];
+      document.getElementById("selectedPartTitle").textContent = `微调：${def.label}`;
+      document.getElementById("partOffsetX").value = ps.ox;
+      document.getElementById("valPartX").textContent = `${ps.ox} px`;
+      document.getElementById("partOffsetY").value = ps.oy;
+      document.getElementById("valPartY").textContent = `${ps.oy} px`;
+      document.getElementById("partRot").value = ps.rot;
+      document.getElementById("valPartRot").textContent = `${ps.rot.toFixed(1)}°`;
+      document.getElementById("partScale").value = ps.scale;
+      document.getElementById("valPartScale").textContent = `${ps.scale.toFixed(2)}×`;
+      document.getElementById("partAlpha").value = ps.alpha;
+      document.getElementById("valPartAlpha").textContent = `${Math.round(ps.alpha * 100)}%`;
+      buildLayerUI();
+    }
+
+    ["partOffsetX", "partOffsetY", "partRot", "partScale", "partAlpha"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        const ps = partState[state.selectedPart];
+        ps.ox = parseFloat(document.getElementById("partOffsetX").value);
+        ps.oy = parseFloat(document.getElementById("partOffsetY").value);
+        ps.rot = parseFloat(document.getElementById("partRot").value);
+        ps.scale = parseFloat(document.getElementById("partScale").value);
+        ps.alpha = parseFloat(document.getElementById("partAlpha").value);
+        document.getElementById("valPartX").textContent = `${ps.ox} px`;
+        document.getElementById("valPartY").textContent = `${ps.oy} px`;
+        document.getElementById("valPartRot").textContent = `${ps.rot.toFixed(1)}°`;
+        document.getElementById("valPartScale").textContent = `${ps.scale.toFixed(2)}×`;
+        document.getElementById("valPartAlpha").textContent = `${Math.round(ps.alpha * 100)}%`;
+      });
+    });
+
+    document.getElementById("btnResetPart").addEventListener("click", () => {
+      partState[state.selectedPart] = { visible: true, ox: 0, oy: 0, rot: 0, scale: 1, alpha: 1 };
+      selectPart(state.selectedPart);
+    });
+
+    document.getElementById("btnShowAllLayers").addEventListener("click", () => {
+      PARTS_DEF.forEach(p => { partState[p.id].visible = true; });
+      buildLayerUI();
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const payload = { params, parts: partState };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "kasumi_live2d_config.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Canvas mouse interaction (draggable 3D light orb, tracking, pan, zoom, double-click blink)
+    const stageWrap = document.getElementById("stageWrap");
+    stageWrap.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (lightCfg.draggingOrb) {
+        const refFitFactor = state.refOverlay ? 0.56 : 0.94;
+        const baseScale = Math.min((rect.width - 60) / CANVAS_W, (rect.height - 90) / CANVAS_H) * refFitFactor;
+        const scale = baseScale * state.camZoom;
+        const liveShiftX = state.refOverlay ? CANVAS_W * 0.48 * scale : 0;
+        const originX = rect.width / 2 + state.camX + liveShiftX - (CANVAS_W * scale) / 2;
+        const originY = rect.height / 2 + state.camY - (CANVAS_H * scale) / 2;
+        lightCfg.lx = Math.max(-0.25, Math.min(1.25, (mx - originX) / (CANVAS_W * scale)));
+        lightCfg.ly = Math.max(-0.15, Math.min(1.15, (my - originY) / (CANVAS_H * scale)));
+        return;
+      }
+      if (state.dragging) {
+        state.camX += e.clientX - state.dragStartX;
+        state.camY += e.clientY - state.dragStartY;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        return;
+      }
+      if (state.mouseTrack) {
+        state.mouseNX = Math.max(-1, Math.min(1, (mx / rect.width - 0.5) * 2));
+        state.mouseNY = Math.max(-1, Math.min(1, (my / rect.height - 0.5) * 2));
+      }
+    });
+    stageWrap.addEventListener("mouseleave", () => {
+      state.dragging = false;
+      lightCfg.draggingOrb = false;
+      if (state.mouseTrack) { state.mouseNX = 0; state.mouseNY = 0; }
+    });
+    canvas.addEventListener("mousedown", e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (lightCfg.enabled && Math.hypot(mx - lightCfg.orbScreenX, my - lightCfg.orbScreenY) < 34) {
+        lightCfg.draggingOrb = true;
+        lightCfg.orbit = false;
+        document.getElementById("btnOrbitLight").textContent = "绕行光源: 关";
+        return;
+      }
+      state.dragging = true;
+      state.dragStartX = e.clientX;
+      state.dragStartY = e.clientY;
+    });
+    window.addEventListener("mouseup", () => {
+      state.dragging = false;
+      lightCfg.draggingOrb = false;
+    });
+    canvas.addEventListener("dblclick", () => { state.blinkPhase = 0; });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.09 : 0.92;
+      state.camZoom = Math.max(0.45, Math.min(2.8, state.camZoom * factor));
+    }, { passive: false });
+
+    loadAllAssets();
+  </script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+{
+  "canvas": {
+    "width": 832,
+    "height": 1248
+  },
+  "parts": {
+    "back_hair": {
+      "file": "parts/back_hair.png",
+      "bbox": [
+        65,
+        239,
+        819,
+        905
+      ],
+      "centroid": [
+        444.6,
+        607.7
+      ],
+      "pixels": 262791
+    },
+    "legs": {
+      "file": "parts/legs.png",
+      "bbox": [
+        373,
+        749,
+        535,
+        1181
+      ],
+      "centroid": [
+        452.8,
+        943.9
+      ],
+      "pixels": 34120
+    },
+    "skirt_front": {
+      "file": "parts/skirt_front.png",
+      "bbox": [
+        246,
+        621,
+        670,
+        1115
+      ],
+      "centroid": [
+        463.7,
+        866.4
+      ],
+      "pixels": 106184
+    },
+    "skirt_back": {
+      "file": "parts/skirt_back.png",
+      "bbox": [
+        275,
+        684,
+        596,
+        1115
+      ],
+      "centroid": [
+        456.1,
+        894.7
+      ],
+      "pixels": 75773
+    },
+    "sash_tassel": {
+      "file": "parts/sash_tassel.png",
+      "bbox": [
+        416,
+        623,
+        514,
+        937
+      ],
+      "centroid": [
+        458.2,
+        779.1
+      ],
+      "pixels": 9710
+    },
+    "torso": {
+      "file": "parts/torso.png",
+      "bbox": [
+        405,
+        424,
+        567,
+        640
+      ],
+      "centroid": [
+        493.5,
+        540.2
+      ],
+      "pixels": 22099
+    },
+    "sleeve_left_view": {
+      "file": "parts/sleeve_left_view.png",
+      "bbox": [
+        105,
+        463,
+        514,
+        931
+      ],
+      "centroid": [
+        307.2,
+        680.9
+      ],
+      "pixels": 61892
+    },
+    "sleeve_right_view": {
+      "file": "parts/sleeve_right_view.png",
+      "bbox": [
+        530,
+        489,
+        804,
+        945
+      ],
+      "centroid": [
+        652.5,
+        737.2
+      ],
+      "pixels": 38586
+    },
+    "weapon": {
+      "file": "parts/weapon.png",
+      "bbox": [
+        50,
+        38,
+        822,
+        1120
+      ],
+      "centroid": [
+        420.1,
+        580.8
+      ],
+      "pixels": 42744
+    },
+    "hands_overlay": {
+      "file": "parts/hands_overlay.png",
+      "bbox": [
+        321,
+        444,
+        586,
+        709
+      ],
+      "centroid": [
+        437.6,
+        580.5
+      ],
+      "pixels": 6329
+    },
+    "head_open": {
+      "file": "parts/head_open.png",
+      "bbox": [
+        424,
+        252,
+        593,
+        455
+      ],
+      "centroid": [
+        520.7,
+        356.3
+      ],
+      "pixels": 21841
+    },
+    "head_closed": {
+      "file": "parts/head_closed.png",
+      "bbox": [
+        424,
+        256,
+        592,
+        455
+      ],
+      "centroid": [
+        520.0,
+        358.0
+      ],
+      "pixels": 21335
+    },
+    "front_hair": {
+      "file": "parts/front_hair.png",
+      "bbox": [
+        354,
+        239,
+        643,
+        665
+      ],
+      "centroid": [
+        490.0,
+        364.7
+      ],
+      "pixels": 38239
+    },
+    "head_sclera": {
+      "file": "parts/head_sclera.png",
+      "bbox": [
+        424,
+        252,
+        593,
+        455
+      ],
+      "centroid": [
+        520.7,
+        356.3
+      ],
+      "pixels": 21841
+    },
+    "eye_iris": {
+      "file": "parts/eye_iris.png",
+      "bbox": [
+        516,
+        386,
+        575,
+        416
+      ],
+      "centroid": [
+        536.9,
+        400.2
+      ],
+      "pixels": 512
+    },
+    "eye_socket_mask": {
+      "file": "parts/eye_socket_mask.png",
+      "bbox": [
+        503,
+        376,
+        582,
+        417
+      ],
+      "centroid": [
+        530.1,
+        398.5
+      ],
+      "pixels": 822
+    },
+    "cuff_left_front": {
+      "file": "parts/cuff_left_front.png",
+      "bbox": [
+        340,
+        531,
+        408,
+        600
+      ],
+      "centroid": [
+        375.8,
+        572.3
+      ],
+      "pixels": 3616
+    },
+    "cuff_right_front": {
+      "file": "parts/cuff_right_front.png",
+      "bbox": [
+        542,
+        620,
+        622,
+        705
+      ],
+      "centroid": [
+        590.6,
+        660.5
+      ],
+      "pixels": 5318
+    }
+  }
+}

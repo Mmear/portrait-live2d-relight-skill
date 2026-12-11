@@ -1,0 +1,198 @@
+{
+  "canvas": {
+    "width": 1024,
+    "height": 1024
+  },
+  "parts": {
+    "hood_back": {
+      "file": "parts/hood_back.png",
+      "bbox": [
+        274,
+        325,
+        493,
+        472
+      ],
+      "pixels": 14356
+    },
+    "back_hair": {
+      "file": "parts/back_hair.png",
+      "bbox": [
+        174,
+        209,
+        776,
+        778
+      ],
+      "pixels": 195670
+    },
+    "skirt_back": {
+      "file": "parts/skirt_back.png",
+      "bbox": [
+        277,
+        556,
+        806,
+        925
+      ],
+      "pixels": 112077
+    },
+    "legs": {
+      "file": "parts/legs.png",
+      "bbox": [
+        470,
+        655,
+        659,
+        1005
+      ],
+      "pixels": 30183
+    },
+    "skirt_front": {
+      "file": "parts/skirt_front.png",
+      "bbox": [
+        282,
+        531,
+        813,
+        860
+      ],
+      "pixels": 84504
+    },
+    "torso": {
+      "file": "parts/torso.png",
+      "bbox": [
+        489,
+        372,
+        655,
+        546
+      ],
+      "pixels": 16583
+    },
+    "sleeve_left_view": {
+      "file": "parts/sleeve_left_view.png",
+      "bbox": [
+        375,
+        422,
+        552,
+        721
+      ],
+      "pixels": 25736
+    },
+    "sleeve_right_view": {
+      "file": "parts/sleeve_right_view.png",
+      "bbox": [
+        486,
+        417,
+        679,
+        758
+      ],
+      "pixels": 29427
+    },
+    "head_open": {
+      "file": "parts/head_open.png",
+      "bbox": [
+        506,
+        206,
+        691,
+        410
+      ],
+      "pixels": 28391
+    },
+    "head_closed": {
+      "file": "parts/head_closed.png",
+      "bbox": [
+        503,
+        214,
+        689,
+        412
+      ],
+      "pixels": 27739
+    },
+    "hood_front": {
+      "file": "parts/hood_front.png",
+      "bbox": [
+        402,
+        185,
+        707,
+        403
+      ],
+      "pixels": 30369
+    },
+    "front_hair": {
+      "file": "parts/front_hair.png",
+      "bbox": [
+        507,
+        234,
+        776,
+        578
+      ],
+      "pixels": 30650
+    },
+    "weapon": {
+      "file": "parts/weapon.png",
+      "bbox": [
+        221,
+        12,
+        533,
+        939
+      ],
+      "pixels": 44294
+    },
+    "hands_overlay": {
+      "file": "parts/hands_overlay.png",
+      "bbox": [
+        398,
+        451,
+        551,
+        593
+      ],
+      "pixels": 7429
+    },
+    "cuff_right_front": {
+      "file": "parts/cuff_right_front.png",
+      "bbox": [
+        522,
+        541,
+        590,
+        620
+      ],
+      "pixels": 4692
+    },
+    "cuff_left_front": {
+      "file": "parts/cuff_left_front.png",
+      "bbox": [
+        442,
+        468,
+        505,
+        535
+      ],
+      "pixels": 1723
+    },
+    "head_sclera": {
+      "file": "parts/head_sclera.png",
+      "bbox": [
+        506,
+        206,
+        691,
+        410
+      ],
+      "pixels": 28391
+    },
+    "eye_iris": {
+      "file": "parts/eye_iris.png",
+      "bbox": [
+        613,
+        331,
+        670,
+        377
+      ],
+      "pixels": 846
+    },
+    "eye_socket_mask": {
+      "file": "parts/eye_socket_mask.png",
+      "bbox": [
+        598,
+        336,
+        670,
+        378
+      ],
+      "pixels": 1209
+    }
+  }
+}
